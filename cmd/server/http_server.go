@@ -218,7 +218,9 @@ func EnableCORS(next http.Handler) http.Handler {
 func SearchN4LHandler(w http.ResponseWriter, r *http.Request) {
 
 	sst := SST.Open(true)
-
+	// make sure connection is closed when exiting
+        defer SST.Close(sst)
+	
 	switch r.Method {
 
 	case "POST", "GET":
@@ -250,7 +252,6 @@ func SearchN4LHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Not supported", http.StatusMethodNotAllowed)
 	}
 	
-	SST.Close(sst)
 }
 
 // *********************************************************************
