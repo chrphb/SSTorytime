@@ -43,20 +43,22 @@ func GetPathsAndSymmetries(sst *PoSST,start_set,end_set []NodePtr,chapter string
 
 	// Expand waves
 
-	for turn := 0; ldepth < maxdepth && rdepth < maxdepth; turn++ {
+	for turn := 0; ldepth+rdepth-1 <= maxdepth && len(left_paths) > 0 && len(right_paths) > 0; turn++ {
 
 		fmt.Print("\r   ..Waves searching: ",ldepth,rdepth)
 
-		solutions,loop_corrections = WaveFrontsOverlap(sst,left_paths,right_paths,Lnum,Rnum,ldepth,rdepth)
-
-		if len(solutions) > mindepth {
-			fmt.Println("   ..DAG solutions:",ldepth,rdepth)
-			return solutions
+		if ldepth+rdepth-1 >= mindepth {
+			turnSolutions,turnLoops := WaveFrontsOverlap(sst,left_paths,right_paths,Lnum,Rnum,ldepth,rdepth)
+			if len(turnSolutions) > 0 {
+				solutions = append(solutions,turnSolutions...)
+			}
+			if len(turnLoops) > 0 {
+				loop_corrections = append(loop_corrections,turnLoops...)
+			}
 		}
 
-		if len(loop_corrections) > mindepth {
-			fmt.Println("   ..Only non-DAG solutions:",ldepth,rdepth)
-			return loop_corrections
+		if ldepth+rdepth-1 == maxdepth {
+			break
 		}
 
 		if turn % 2 == 0 {
@@ -68,10 +70,20 @@ func GetPathsAndSymmetries(sst *PoSST,start_set,end_set []NodePtr,chapter string
 		}
 	}
 
+	if len(solutions) > 0 {
+		fmt.Println("   ..DAG solutions:",ldepth,rdepth)
+		return solutions
+	}
+
+	if len(loop_corrections) > 0 {
+		fmt.Println("   ..Only non-DAG solutions:",ldepth,rdepth)
+		return loop_corrections
+	}
+
 	// Calculate the supernode layer sets S[path][depth], factoring process symmetries
 
 	fmt.Println("HINT: specify \\arrow fwd,bwd inverse-pairs to speed restrict search and speed up search")
-	return solutions
+	return nil
 }
 
 // **************************************************************************

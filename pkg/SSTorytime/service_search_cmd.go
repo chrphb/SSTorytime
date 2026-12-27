@@ -542,16 +542,15 @@ func MinMaxPolicy(search SearchParameters) (int,int) {
 
 		// Only "abusing" the min max for linear path length or search depth
 
+		if len(search.Min) == 1 {
+			minlimit = search.Min[0]
+		}
+
 		if len(search.Min) > 0 && len(search.Max) > 0 {
 			if search.Min[0] > search.Max[0] {
 				fmt.Println("\nWARNING: minimum arrow limit greater than maximum limit!")
 				fmt.Println("Depth/range:","min =",search.Min[0],", max =",search.Max[0])
 			}
-			
-			if len(search.Min) == 1 {
-				minlimit = search.Min[0]
-			}
-			
 		} else if len(search.Max) == 1 && search.Range > 0 {
 			fmt.Println("\nWARNING: conflict between \\depth,\\range and \\max,\\lt,\\atmost ")
 		}
@@ -791,15 +790,18 @@ func SplitQuotedString(s string) []string {
 			
 			if len(upto) > 0 {
 				items = append(items,string(upto))
+				upto = nil
 			}
 
-			array,_ := ReadToNext(cmd,r,cmd[r])
+			array,end := ReadToNext(cmd,r,cmd[r])
 
-			if len(array) > 0 {
+			// skip a lone or empty quote, e.g. trailing " in: node"
+
+			if len(strings.Trim(string(array),string(cmd[r]))) > 0 {
 				items = append(items,string(array))
-				r += len(array)
 			}
 
+			r = end
 			continue
 		}
 
