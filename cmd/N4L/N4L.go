@@ -60,7 +60,8 @@ const (
 	ERR_NO_SUCH_FILE_FOUND = "No file found in the name "
 	ERR_MISSING_EVENT = "Missing item? Dangling section, relation, or context"
 	ERR_MISSING_SECTION = "Declarations outside a section or chapter"
-	ERR_NO_SUCH_ALIAS = "No such alias or \" reference exists to fill in - aborting"
+	ERR_DITTO_HINT = " (if this was meant as a double-quoted string, it must not start with a space before '(', as it is read as the \" ditto symbol)"
+	ERR_NO_SUCH_ALIAS = "No such alias or \" reference exists to fill in - aborting" + ERR_DITTO_HINT
 	ERR_MISSING_ITEM_SOMEWHERE = "Missing item, empty string, perhaps a missing ditto or variable reference"
 	ERR_MISSING_ITEM_RELN = "Missing item or double relation"
 	ERR_MISMATCH_QUOTE = "Apparent missing or mismatch in ', \" or ( )"
@@ -628,7 +629,7 @@ func GetLinkArrowByName(sst *SST.PoSST,token string) SST.Link {
 		ptr, ok = sst.ARROW_LONG_DIR[name]
 
 		if !ok {
-			ParseError(SST.ERR_NO_SUCH_ARROW+"("+name+")")
+			ParseError(SST.ERR_NO_SUCH_ARROW+"("+name+")"+ERR_DITTO_HINT)
 			os.Exit(-1)
 		}
 	}
@@ -2170,10 +2171,16 @@ func IsBackReference(src []rune,pos int) bool {
 
 	// Any non-whitespace before \n or ( means it's not a back reference
 
+	start := pos
+
 	for pos++; pos < len(src); pos++ {
 
-		if src[pos] == '(' || src[pos] == '\n' || src[pos] == '#' {
+		if src[pos] == '\n' || src[pos] == '#' {
 			return true
+		} else if src[pos] == '(' {
+			// a ditto is a lone " separated from the relation by space: " (rel)
+			// "(... with no space is the start of a quoted string
+			return pos > start+1
 		} else {
 			if !unicode.IsSpace(src[pos]) {
 				return false
